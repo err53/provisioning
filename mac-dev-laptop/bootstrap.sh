@@ -15,8 +15,7 @@ esac
   exit 1
 }
 DOTFILES=${DOTFILES:-https://github.com/err53/dotfiles.git}
-# Outside ~/Downloads so macOS privacy prompts don't block an unattended run.
-FONT_DIR=${FONT_DIR:-$HOME/BerkeleyMono}
+FONTS_REPO=${FONTS_REPO:-err53/fonts}  # private; fetched once gh is signed in
 
 mkdir -p "$HOME/Library/Logs"
 log=$(mktemp "$HOME/Library/Logs/mac-dev-laptop.XXXXXX")
@@ -57,35 +56,46 @@ fi
 eval "$(/opt/homebrew/bin/brew shellenv)"
 xcode-select -p >/dev/null
 
-# Keep going past a single failed package so config still gets applied; verification reports it.
+# Retry once for flaky downloads, then keep going so config still gets applied; verification reports it.
+# Node is pinned to an exact LTS version so only --update moves it.
 if [[ $update == 1 ]]; then
-  brew bundle install --file=Brewfile || failed=1
-  mise use -g node@lts || failed=1
+  bundle=(--file=Brewfile)
+else
+  bundle=(--file=Brewfile --no-upgrade)
+fi
+brew bundle install "${bundle[@]}" || brew bundle install "${bundle[@]}" || failed=1
+if [[ $update == 1 ]]; then
+  mise use -g --pin node@lts || failed=1
   mise exec -- npm install -g @google/gemini-cli@latest || failed=1
 else
-  brew bundle install --file=Brewfile --no-upgrade || failed=1
-  mise which node >/dev/null 2>&1 || mise use -g node@lts || failed=1
-  mise exec -- gemini --version >/dev/null 2>&1 || mise exec -- npm install -g @google/gemini-cli || failed=1
+  mise which node >/dev/null 2>&1 || mise use -g --pin node@lts || failed=1
+  mise exec -- sh -c 'command -v gemini' >/dev/null 2>&1 || mise exec -- npm install -g @google/gemini-cli || failed=1
 fi
 
-# Dotfiles: the first run applies everything; later runs leave files you edited locally alone.
+# Dotfiles: the first run applies everything. Later runs update only files chezmoi wrote before and
+# that you haven't edited since; anything else is listed as a follow-up.
 sync_dotfiles() {
-  local src line path
+  local src st line path
   src=$(chezmoi source-path 2>/dev/null || true)
   if [[ -z $src || ! -d $src/.git ]]; then
     chezmoi init --apply --force "$DOTFILES" || return 1
     return 0
   fi
-  chezmoi git -- pull --ff-only --quiet || return 1
+  chezmoi git -- pull --ff-only --quiet || {
+    followup "Couldn't pull dotfiles. Commit or discard your changes in $src, then rerun."
+    return 1
+  }
+  st=$(chezmoi status) || return 1
   while IFS= read -r line; do
     [[ -n $line ]] || continue
     path=${line:3}
-    if [[ ${line:0:1} == " " ]]; then
-      chezmoi apply --force "$HOME/$path" || return 1
+    if [[ ${line:0:1} == " " ]] &&
+      [[ ! -e $HOME/$path || -n $(chezmoi state get --bucket=entryState --key="$HOME/$path") ]]; then
+      chezmoi apply --force --recursive=false "$HOME/$path" || return 1
     else
-      followup "~/$path has local edits, so the dotfiles version wasn't applied. Compare: chezmoi diff ~/$path"
+      followup "~/$path differs from your dotfiles and was left alone. Compare: chezmoi diff ~/$path"
     fi
-  done < <(chezmoi status)
+  done <<<"$st"
 }
 sync_dotfiles || { echo "Dotfiles sync failed."; failed=1; }
 
@@ -94,9 +104,14 @@ if [[ $(defaults read com.apple.finder AppleShowAllFiles 2>/dev/null) != 1 ]]; t
   defaults write com.apple.finder AppleShowAllFiles -bool true
   killall Finder 2>/dev/null || true
 fi
-if [[ -d "$FONT_DIR" ]]; then
-  mkdir -p "$HOME/Library/Fonts"
-  find "$FONT_DIR" -type f \( -iname '*.otf' -o -iname '*.ttf' \) -exec cp -n {} "$HOME/Library/Fonts/" \;
+has_font() { find "$HOME/Library/Fonts" -type f -iname '*berkeley*mono*' 2>/dev/null | grep -qiE '\.(otf|ttf)$'; }
+if ! has_font && gh auth status >/dev/null 2>&1; then
+  fonts=$(mktemp -d)
+  if gh api "repos/$FONTS_REPO/tarball" | tar -xz -C "$fonts" --strip-components=1; then
+    mkdir -p "$HOME/Library/Fonts"
+    find "$fonts" -type f \( -iname '*.otf' -o -iname '*.ttf' \) -exec cp -n {} "$HOME/Library/Fonts/" \;
+  fi
+  rm -rf "$fonts"
 fi
 
 # Verification: missing installs fail the run; things only you can do are listed as follow-ups.
@@ -108,8 +123,7 @@ for cmd in uv gh nvim starship zoxide atuin fzf rg ffind btop chezmoi claude cod
 done
 ssh -G github.com 2>/dev/null | grep -qF '2BUA8C4S2C.com.1password/t/agent.sock' ||
   followup "Another SSH IdentityAgent rule overrides 1Password. Check ~/.ssh/config."
-find "$HOME/Library/Fonts" -type f -iname '*berkeley*mono*' 2>/dev/null | grep -qiE '\.(otf|ttf)$' ||
-  followup "Put licensed Berkeley Mono OTF/TTF files in $FONT_DIR and rerun."
+has_font || followup "Berkeley Mono isn't installed yet. Run gh auth login, then rerun to fetch it from $FONTS_REPO."
 
 echo
 echo "Follow-ups:"
