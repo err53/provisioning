@@ -1,6 +1,3 @@
-REM US keyboard. Open Safari and focus the address bar with Command-L first.
+REM Focus an empty US Terminal prompt. Press Enter yourself after checking the line.
 DELAY 1000
-GUI l
-DELAY 400
-STRING https://github.com/err53/provisioning/tree/main/mac-dev-laptop#readme
-ENTER
+STRING cd "$(mktemp -d ~/Downloads/provisioning.XXXXXX)" && curl -fsSL https://github.com/err53/provisioning/archive/refs/heads/main.zip -o source.zip && unzip -q source.zip && cd provisioning-main/mac-dev-laptop && pwd && ls

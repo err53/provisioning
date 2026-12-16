@@ -12,4 +12,9 @@ For projects use `gh repo clone OWNER/PROJECT ~/Developer/github.com/OWNER/PROJE
 
 ## Flipper Zero
 
-Once published at https://github.com/err53/provisioning with main as the default branch, copy dev-laptop.txt to the SD card's badusb folder. Connect by USB, approve the keyboard if prompted, select US layout and bring Safari to the foreground. Run the script to open this page. Installation starts only when you run the Terminal command above.
+Use this instead of the manual ZIP download in step 1.
+
+1. Copy `dev-laptop.txt` to the Flipper SD card's `badusb` folder. Connect over USB, approve the keyboard if prompted and select the US layout.
+2. Focus an empty Terminal prompt and run the Flipper script. Check the typed line, then press Enter yourself. To cancel, press Control-C.
+3. The command downloads the main branch ZIP into a fresh folder under Downloads, extracts it and lists the Mac setup files. If it fails, stop and retry.
+4. Review the files with `less Brewfile bootstrap.sh` in the same Terminal (`:n` switches files and `q` quits). Run `bash bootstrap.sh` when ready. If Command Line Tools are requested, finish installing them and rerun that command here. Continue at step 3 above.
