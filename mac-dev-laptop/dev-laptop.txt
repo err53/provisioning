@@ -1,13 +1,13 @@
-ID 05ac:021e Apple:Keyboard
+ID 05ac:0220 Apple:Keyboard
 REM Provisions this Mac from github.com/err53/provisioning (mac-dev-laptop).
-REM Apple keyboard ID skips macOS Keyboard Setup Assistant. Start at an unlocked desktop.
+REM Apple ANSI keyboard ID skips macOS Keyboard Setup Assistant. Start at an unlocked desktop.
 DELAY 2000
 GUI SPACE
-DELAY 800
+DELAY 1500
 STRING Terminal
-DELAY 800
+DELAY 1000
 ENTER
-DELAY 3000
+DELAY 5000
 GUI n
 DELAY 1500
 STRING d=$(mktemp -d) && curl -fsSL https://github.com/err53/provisioning/archive/refs/heads/main.tar.gz | tar -xz -C "$d" && bash "$d/provisioning-main/mac-dev-laptop/bootstrap.sh"

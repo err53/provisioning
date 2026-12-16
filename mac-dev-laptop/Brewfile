@@ -5,7 +5,11 @@ brew "zoxide"
 brew "atuin"
 brew "fzf"
 brew "neovim"
+brew "ripgrep"
+brew "ffind"
+brew "btop"
 brew "gh"
+brew "chezmoi"
 
 cask "rex-app"
 cask "visual-studio-code"
@@ -16,5 +20,7 @@ cask "orbstack"
 cask "helium-browser"
 cask "slack"
 cask "1password"
+cask "rectangle"
 
 # Bootstrap installs Node LTS with mise and Gemini CLI with npm.
+# Config comes from github.com/err53/dotfiles via chezmoi.
