@@ -1,0 +1,20 @@
+brew "mise"
+brew "uv"
+brew "starship"
+brew "zoxide"
+brew "atuin"
+brew "fzf"
+brew "neovim"
+brew "gh"
+
+cask "rex-app"
+cask "visual-studio-code"
+cask "claude-code"
+cask "codex"
+cask "t3-code"
+cask "orbstack"
+cask "helium-browser"
+cask "slack"
+cask "1password"
+
+# Bootstrap installs Node LTS with mise and Gemini CLI with npm.

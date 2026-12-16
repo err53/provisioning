@@ -1,0 +1,6 @@
+REM US keyboard. Open Safari and focus the address bar with Command-L first.
+DELAY 1000
+GUI l
+DELAY 400
+STRING https://github.com/err53/provisioning/tree/main/mac-dev-laptop#readme
+ENTER
