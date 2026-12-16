@@ -66,11 +66,12 @@ fi
 brew bundle install "${bundle[@]}" || brew bundle install "${bundle[@]}" || failed=1
 if [[ $update == 1 ]]; then
   # Resolve the newest LTS release explicitly so an older installed patch isn't reused.
-  node_lts=$(mise latest node@lts 2>/dev/null || true)
+  node_lts=$(mise latest node@lts 2>/dev/null || mise latest node@lts 2>/dev/null || true)
   if [[ -n $node_lts ]]; then
     mise use -g "node@$node_lts" || failed=1
   else
-    mise use -g --pin node@lts || failed=1
+    echo "Couldn't look up the latest Node LTS; Node was not updated."
+    failed=1
   fi
   mise exec -- npm install -g @google/gemini-cli@latest || failed=1
 else
