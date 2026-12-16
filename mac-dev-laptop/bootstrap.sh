@@ -65,7 +65,13 @@ else
 fi
 brew bundle install "${bundle[@]}" || brew bundle install "${bundle[@]}" || failed=1
 if [[ $update == 1 ]]; then
-  mise use -g --pin node@lts || failed=1
+  # Resolve the newest LTS release explicitly so an older installed patch isn't reused.
+  node_lts=$(mise latest node@lts 2>/dev/null || true)
+  if [[ -n $node_lts ]]; then
+    mise use -g "node@$node_lts" || failed=1
+  else
+    mise use -g --pin node@lts || failed=1
+  fi
   mise exec -- npm install -g @google/gemini-cli@latest || failed=1
 else
   mise which node >/dev/null 2>&1 || mise use -g --pin node@lts || failed=1
@@ -90,10 +96,10 @@ sync_dotfiles() {
     [[ -n $line ]] || continue
     path=${line:3}
     if [[ ${line:0:1} == " " ]] &&
-      [[ ! -e $HOME/$path || -n $(chezmoi state get --bucket=entryState --key="$HOME/$path") ]]; then
+      [[ ( ! -e $HOME/$path && ! -L $HOME/$path ) || -n $(chezmoi state get --bucket=entryState --key="$HOME/$path") ]]; then
       chezmoi apply --force --recursive=false "$HOME/$path" || return 1
     else
-      followup "~/$path differs from your dotfiles and was left alone. Compare: chezmoi diff ~/$path"
+      followup "~/$path differs from your dotfiles and was left alone. Compare: chezmoi diff \"\$HOME/$path\""
     fi
   done <<<"$st"
 }
@@ -112,6 +118,7 @@ if ! has_font && gh auth status >/dev/null 2>&1; then
     find "$fonts" -type f \( -iname '*.otf' -o -iname '*.ttf' \) -exec cp -n {} "$HOME/Library/Fonts/" \;
   fi
   rm -rf "$fonts"
+  has_font || { echo "Couldn't install Berkeley Mono from $FONTS_REPO."; failed=1; }
 fi
 
 # Verification: missing installs fail the run; things only you can do are listed as follow-ups.
